@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shinoby | おくやみ手続きデモ</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- CSS Variables (Consistent with LP) --- */
+        :root {
+            --primary-color: #2563EB;
+            --primary-light: #EFF6FF;
+            --accent-color: #0EA5E9;
+            --success-color: #10B981;
+            --text-main: #334155;
+            --text-dark: #0F172A;
+            --text-light: #64748B;
+            --bg-color: #F1F5F9; /* App background is slightly gray */
+            --white: #FFFFFF;
+            --border-color: #E2E8F0;
+            --max-width: 600px; /* App-like width constraint */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            color: var(--text-main);
+            background-color: var(--bg-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        header {
+            background: var(--white);
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 100;
+        }
+
+        .header-logo {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-dark);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-logo i { color: var(--primary-color); }
+
+        .close-btn {
+            position: absolute;
+            right: 20px;
+            color: var(--text-light);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        /* --- Main Container --- */
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: var(--max-width);
+            margin: 80px auto 40px;
+            padding: 0 20px;
+        }
+
+        /* --- Screens & Transitions --- */
+        .screen {
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.4s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Components --- */
+        .card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text-dark);
+        }
+
+        p {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        .btn-secondary {
+            background: var(--white);
+            border: 2px solid var(--border-color);
+            color: var(--text-main);
+            margin-top: 12px;
+        }
+
+        /* --- Custom UI: Camera View --- */
+        .camera-frame {
+            background: #000;
+            border-radius: 12px;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .camera-overlay {
+            color: rgba(255,255,255,0.7);
+            text-align: center;
+            font-size: 14px;
+            z-index: 2;
+        }
+
+        .camera-guides {
+            position: absolute;
+            top: 20px; left: 20px; right: 20px; bottom: 20px;
+            border: 2px dashed rgba(255,255,255,0.5);
+            border-radius: 8px;
+            pointer-events: none;
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--success-color);
+            box-shadow: 0 0 10px var(--success-color);
+            animation: scan 2s infinite linear;
+            display: none; /* Show only when scanning */
+        }
+
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* --- Loading Bar --- */
+        .progress-container {
+            width: 100%;
+            background-color: var(--border-color);
+            border-radius: 99px;
+            height: 6px;
+            margin: 16px 0;
+            overflow: hidden;
+            display: none; /* Show dynamically */
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background-color: var(--primary-color);
+            transition: width 0.1s linear;
+        }
+
+        /* --- Form Data Display --- */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-color);
+            font-size: 16px;
+            color: var(--text-dark);
+        }
+
+        /* --- Status Timeline (Vertical) --- */
+        .timeline {
+            margin-top: 20px;
+            padding-left: 10px;
+        }
+        .timeline-item {
+            display: flex;
+            gap: 16px;
+            padding-bottom: 24px;
+            position: relative;
+        }
+        .timeline-item:last-child { padding-bottom: 0; }
+        
+        /* Connecting Line */
+        .timeline-item:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 24px;
+            bottom: 0;
+            width: 2px;
+            background: var(--border-color);
+        }
+
+        .timeline-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: white;
+            z-index: 1;
+            flex-shrink: 0;
+        }
+
+        .timeline-item.completed .timeline-icon {
+            background: var(--success-color);
+        }
+        .timeline-item.current .timeline-icon {
+            background: var(--primary-color);
+            box-shadow: 0 0 0 4px var(--primary-light);
+        }
+
+        .timeline-content h4 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+        .timeline-content span {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        /* --- Success Animation Icon --- */
+        .success-checkmark {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: #D1FAE5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--success-color);
+            font-size: 40px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        .ticket-box {
+            background: var(--primary-light);
+            border: 2px dashed var(--primary-color);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .ticket-label { font-size: 12px; color: var(--text-light); margin-bottom: 4px; }
+        .ticket-number { font-size: 24px; font-weight: 700; color: var(--primary-color); letter-spacing: 1px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <a href="index.html" class="header-logo">
+            <i class="fa-solid fa-layer-group"></i> Shinoby
+        </a>
+        <a href="index.html" class="close-btn"><i class="fa-solid fa-xmark"></i></a>
+    </header>
+
+    <main>
+
+        <!-- Screen 1: Login Selection -->
+        <div id="screen-login" class="screen active">
+            <div class="card">
+                <h2>ログイン方法の選択</h2>
+                <p>契約しているサービスのアカウントはお持ちですか？</p>
+                
+                <button class="btn btn-primary" onclick="alert('デモのため、本人確認へ進んでください')">
+                    はい、ログインできます
+                </button>
+                <button class="btn btn-secondary" style="border-color: var(--primary-color); color: var(--primary-color); background: var(--primary-light);" onclick="goToScreen('screen-ekyc')">
+                    いいえ、ログインできません
+                    <span style="font-size: 12px; display: block; width: 100%; font-weight: normal; margin-top: 4px;">(本人確認へ進む)</span>
+                </button>
+            </div>
+            <div style="text-align: center; font-size: 12px; color: var(--text-light);">
+                <i class="fa-solid fa-lock"></i> 通信は暗号化されています
+            </div>
+        </div>
+
+
+        <!-- Screen 2: eKYC Guide -->
+        <div id="screen-ekyc" class="screen">
+            <div class="card" style="text-align: center;">
+                <div style="font-size: 48px; color: var(--primary-color); margin-bottom: 20px;">
+                    <i class="fa-solid fa-id-card"></i>
+                </div>
+                <h2>本人確認を行います</h2>
+                <p>お手元に運転免許証またはマイナンバーカードをご用意ください。<br>カメラで顔と書類を撮影します。</p>
+                
+                <ul style="text-align: left; background: var(--bg-color); padding: 16px; border-radius: 8px; margin-bottom: 24px; font-size: 13px; color: var(--text-main);">
+                    <li style="margin-bottom: 8px;"><i class="fa-solid fa-check" style="color:var(--success-color); margin-right:8px;"></i>明るい場所で撮影してください</li>
+                    <li><i class="fa-solid fa-check" style="color:var(--success-color); margin-right:8px;"></i>帽子やマスクは外してください</li>
+                </ul>
+
+                <button class="btn btn-primary" onclick="goToScreen('screen-camera-face')">
+                    撮影を開始する
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Screen 3: Camera (Face/eKYC Simulation) -->
+        <div id="screen-camera-face" class="screen">
+            <div class="card">
+                <h2>本人の顔写真撮影</h2>
+                <p>正面を向いて、枠内に顔を収めてください。</p>
+                
+                <div class="camera-frame">
+                    <div class="camera-guides" style="border-radius: 50%; width: 200px; height: 200px; top: 50%; left: 50%; transform: translate(-50%, -50%);"></div>
+                    <div class="camera-overlay" id="face-overlay-text">
+                        <i class="fa-solid fa-camera" style="font-size: 32px; margin-bottom: 8px;"></i><br>
+                        カメラプレビュー中...
+                    </div>
+                    <div class="scan-line" id="face-scan-line"></div>
+                </div>
+
+                <div class="progress-container" id="face-progress">
+                    <div class="progress-bar" id="face-bar"></div>
+                </div>
+
+                <button class="btn btn-primary" id="btn-face-capture" onclick="simulateScan('face')">
+                    <i class="fa-solid fa-camera"></i> 撮影する
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Screen 4: Document Upload (Death Certificate) -->
+        <div id="screen-doc-upload" class="screen">
+            <div class="card">
+                <h2>必要書類の登録</h2>
+                <p>「死亡診断書」または「除籍謄本」を撮影してください。</p>
+                
+                <div class="camera-frame">
+                    <div class="camera-guides"></div> <!-- Rectangular guide -->
+                    <div class="camera-overlay" id="doc-overlay-text">
+                        <i class="fa-solid fa-file-contract" style="font-size: 32px; margin-bottom: 8px;"></i><br>
+                        書類を合わせてください
+                    </div>
+                    <div class="scan-line" id="doc-scan-line"></div>
+                </div>
+
+                <div class="progress-container" id="doc-progress">
+                    <div class="progress-bar" id="doc-bar"></div>
+                </div>
+                <p id="ocr-status" style="text-align: center; font-size: 13px; color: var(--primary-color); display: none; margin-bottom: 16px;">
+                    <i class="fa-solid fa-circle-notch fa-spin"></i> 情報を抽出しています...
+                </p>
+
+                <button class="btn btn-primary" id="btn-doc-capture" onclick="simulateScan('doc')">
+                    <i class="fa-solid fa-camera"></i> 撮影する
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Screen 5: Data Confirmation (OCR Result) -->
+        <div id="screen-confirm" class="screen">
+            <div class="card">
+                <div style="display: flex; align-items: center; gap: 8px; color: var(--success-color); margin-bottom: 16px; font-weight: 700;">
+                    <i class="fa-solid fa-check-circle"></i> 読み取り成功
+                </div>
+                <h2>抽出内容の確認</h2>
+                <p>内容に誤りがないかご確認ください。</p>
+
+                <div class="form-group">
+                    <label class="form-label">故人の氏名</label>
+                    <input type="text" class="form-input" value="山田 太郎" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">死亡年月日</label>
+                    <input type="text" class="form-input" value="2025年10月30日" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">届出人（申請者）</label>
+                    <input type="text" class="form-input" value="山田 花子" readonly>
+                </div>
+
+                <button class="btn btn-primary" onclick="goToScreen('screen-complete')">
+                    この内容で申請する
+                </button>
+                <button class="btn btn-secondary" onclick="goToScreen('screen-doc-upload')">
+                    再撮影する
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Screen 6: Completion -->
+        <div id="screen-complete" class="screen">
+            <div class="card" style="text-align: center; padding-top: 40px;">
+                <div class="success-checkmark">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h2>受付が完了しました</h2>
+                <p>審査が完了次第、ご登録のメールアドレスへご連絡いたします。</p>
+
+                <div class="ticket-box">
+                    <div class="ticket-label">チケット番号</div>
+                    <div class="ticket-number">OC-2025-000123</div>
+                </div>
+
+                <!-- Timeline Status -->
+                <div style="text-align: left; border-top: 1px solid var(--border-color); padding-top: 20px; margin-top: 20px;">
+                    <h3 style="font-size: 14px; margin-bottom: 16px; color: var(--text-light);">現在の状況</h3>
+                    
+                    <div class="timeline">
+                        <div class="timeline-item completed">
+                            <div class="timeline-icon"><i class="fa-solid fa-check"></i></div>
+                            <div class="timeline-content">
+                                <h4>受付完了</h4>
+                                <span>2025/11/26 14:30</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item current">
+                            <div class="timeline-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                            <div class="timeline-content">
+                                <h4>書類審査中</h4>
+                                <span style="color: var(--primary-color);">48時間以内に完了予定</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item">
+                            <div class="timeline-icon"></div>
+                            <div class="timeline-content">
+                                <h4 style="color: var(--text-light);">手続き実行</h4>
+                                <span>停止・解約・精算処理</span>
+                            </div>
+                        </div>
+
+                        <div class="timeline-item">
+                            <div class="timeline-icon"></div>
+                            <div class="timeline-content">
+                                <h4 style="color: var(--text-light);">完了</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="index.html" class="btn btn-primary" style="margin-top: 30px; text-decoration: none;">
+                    トップページへ戻る
+                </a>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- Navigation Logic ---
+        function goToScreen(screenId) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(el => {
+                el.classList.remove('active');
+            });
+            // Show target screen
+            document.getElementById(screenId).classList.add('active');
+            
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        // --- Scan Simulation Logic ---
+        function simulateScan(type) {
+            const btn = document.getElementById(`btn-${type}-capture`);
+            const scanLine = document.getElementById(`${type}-scan-line`);
+            const progressBar = document.getElementById(`${type}-bar`);
+            const progressContainer = document.getElementById(`${type}-progress`);
+            const overlayText = document.getElementById(`${type}-overlay-text`);
+            const ocrStatus = document.getElementById('ocr-status');
+
+            // 1. UI Reset & Start Animation
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 撮影中...';
+            overlayText.style.display = 'none'; // Hide text for clean scan view
+            scanLine.style.display = 'block';
+            
+            // 2. Simulate Delay (Scan)
+            setTimeout(() => {
+                scanLine.style.display = 'none';
+                progressContainer.style.display = 'block';
+                
+                // Animate progress bar (2 seconds)
+                let width = 0;
+                const interval = setInterval(() => {
+                    if (width >= 100) {
+                        clearInterval(interval);
+                        
+                        // 3. Post-Processing (OCR Simulation)
+                        if (type === 'doc') {
+                            ocrStatus.style.display = 'block'; // Show "Extracting..."
+                            btn.innerHTML = '<i class="fa-solid fa-server"></i> 解析中...';
+                            
+                            setTimeout(() => {
+                                // Done
+                                goToScreen('screen-confirm');
+                            }, 1500);
+                        } else {
+                            // Face scan done
+                            btn.innerHTML = '<i class="fa-solid fa-check"></i> 完了';
+                            setTimeout(() => {
+                                goToScreen('screen-doc-upload');
+                            }, 500);
+                        }
+
+                    } else {
+                        width += 5; 
+                        progressBar.style.width = width + '%';
+                    }
+                }, 50); // Updates every 50ms
+
+            }, 1000); // 1s scan delay
+        }
+    </script>
+</body>
+</html>
